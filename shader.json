@@ -15,5 +15,6 @@
   "top_p": 0.96,
   "top_k": 32,
   "cap": 7168,
-  "weights_sha256": "c48900c183137aa0ca16b6607afcee8b5798716208744ece34ff3d8a9cc8499e"
+  "weights_sha256": "c48900c183137aa0ca16b6607afcee8b5798716208744ece34ff3d8a9cc8499e",
+  "adapter_revision": "756180fe356176f6a7098f12f79967528608c89c"
 }
