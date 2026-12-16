@@ -1,0 +1,19 @@
+{
+  "name": "Qwen 9B Shader",
+  "checkpoint": "V23",
+  "adapter_id": "gokaygokay/qwen-9b-shader",
+  "config_sha256": "b323bc56ce2960c4a676641aaac98ae7aad7a2d6d34aee414496f4c2dd6b77f5",
+  "base": "Qwen/Qwen3.5-9B",
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "system": "Write a complete standalone animated WebGL2 fragment shader for the requested scene. Use GLSL ES 3.00, uniform vec2 uResolution in pixels, uniform float uTime in seconds and out vec4 fragColor. Frame for 4:3 with a three-second loop. No textures. Return only GLSL starting with #version 300 es.",
+  "step": 722,
+  "parameters": 160432128,
+  "rank": 64,
+  "alpha": 128,
+  "seed": 552,
+  "temperature": 0.3,
+  "top_p": 0.96,
+  "top_k": 32,
+  "cap": 7168,
+  "weights_sha256": "c48900c183137aa0ca16b6607afcee8b5798716208744ece34ff3d8a9cc8499e"
+}

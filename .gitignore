@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.DS_Store
+*.safetensors
+adapter_config.json
+*.glsl
+.env

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Qwen 9B Shader · Viewer</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f3ec;--line:#313537;--gray:#aaaead;--mint:#adf7d6;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:auto;padding:0 4vw 2rem;max-width:1600px;background:#0d1011;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header,nav,.bar,.tools,footer,.brand,.clock{display:flex;align-items:center;gap:16px}
+header,.bar,footer{justify-content:space-between}
+header{height:78px;border-bottom:1px solid var(--line)}
+.brand{font-weight:600;font-size:19px;letter-spacing:-.7px;gap:11px}
+.logo{width:28px;height:23px;background:linear-gradient(115deg,#89f7c4,#b0cffa 60%,#cfadff);clip-path:polygon(0% 100%,36% 0%,48% 0%,12% 100%,22% 100%,58% 0%,70% 0%,34% 100%,44% 100%,80% 0%,100% 0%,64% 100%)}
+.small,output,#status,footer{font:12px/1.4 var(--mono);color:var(--gray)}
+.small{text-transform:uppercase;letter-spacing:1px;font-size:11px}
+button{background:transparent;border:1px solid transparent;border-radius:6px;color:var(--gray);font:500 14px system-ui;cursor:pointer;padding:9px 12px}
+button:hover{background:#242728;color:white}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{background:#22282a;color:var(--ink)}
+#open,#play,#save{color:var(--ink);border-color:var(--line)}
+#run{background:var(--mint);color:#11261f;font-weight:650;min-width:80px}
+#run:hover{background:#ccffe7}
+nav{margin:24px 0 18px;gap:6px;flex-wrap:wrap}
+nav .small{margin-right:10px}
+main{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:clamp(20px,3vw,60px)}
+canvas{width:100%;display:block;aspect-ratio:4/3;background:#07090a;border-radius:8px}
+.clock{margin-top:15px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--mint);cursor:pointer}
+#play{min-width:72px}
+#prompt{font-size:clamp(17px,1.48vw,25px);margin:18px 0 0;letter-spacing:-.45px;line-height:1.42;text-wrap:pretty}
+aside{display:flex;flex-direction:column;min-width:0;gap:14px}
+.tools{gap:8px}
+#source{flex:1;width:100%;min-height:360px;padding:16px;resize:vertical;white-space:pre;color:#d8e1e1;background:#161a1b;tab-size:4;font:13px/1.63 var(--mono);border:1px solid var(--line);border-radius:8px}
+#status{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto;color:var(--mint)}
+#status.error{color:#ffb5a1}
+footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);flex-wrap:wrap}
+summary{cursor:pointer}details{margin-top:20px;color:var(--gray);font-size:12px}pre{white-space:pre-wrap}
+@media(max-width:870px){main{grid-template-columns:1fr}body{max-width:725px}.small{font-size:10px}nav .small,.brand .small{display:none}footer{gap:6px}nav{margin:17px 0;gap:1px}button{font-size:13px;padding:9px}.clock{gap:8px}header{height:64px}.brand{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"></span>Qwen 9B Shader <span class="small">V23</span></div>
+  <button id="open">Open GLSL ↑</button><input type="file" id="file" hidden accept=".glsl,.frag,.fs,.txt">
+</header>
+<nav aria-label="Example shaders"><span class="small">Examples</span></nav>
+<main>
+  <section>
+    <canvas width="768" height="576" aria-label="Live WebGL2 shader"></canvas>
+    <div class="clock">
+      <button id="play">Play</button>
+      <input aria-label="Loop time" type="range" min="0" max="3000" value="0" step="1">
+      <output>0.00 / 3.00 s</output>
+    </div>
+    <p id="prompt"></p>
+  </section>
+  <aside>
+    <div class="bar">
+      <label class="small" for="source">Fragment shader</label>
+      <div class="tools"><button id="save">Save ↓</button><button id="run">Run ▶</button></div>
+    </div>
+    <textarea id="source" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-describedby="status"></textarea>
+    <pre id="status" role="status"></pre>
+  </aside>
+</main>
+<footer><span>WebGL2 · GLSL ES 3.00 · 768 × 576</span><span>Review new code before running it. Heavy shaders can stall the GPU.</span></footer>
+<details><summary>Example shader notices</summary><pre>Hash without Sine · David Hoskins
+Copyright (c)2014 David Hoskins.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+ACES Filmic Tone Mapping Curve · Krzysztof Narkowicz (CC0)
+</pre></details>
+<script>
+"use strict";
+const examples = [
+  {
+    "name": "Aurora",
+    "prompt": "A wide view of a still lake in a deep mountain basin under northern lights, with the peaks reflected in the water.",
+    "code": "#version 300 es\nprecision highp float;\nuniform vec2 uResolution;\nuniform float uTime;\nout vec4 fragColor;\n\n// mountain aurora wide aurora mirror\nfloat hash(vec2 p){\n    vec3 q=fract(p.xyx*vec3(.1031,.1137,.0973));\n    q+=dot(q,q.yzx+19.19);\n    return fract((q.x+q.y)*q.z);\n}\nfloat noise2(vec2 p){\n    vec2 i=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);\n}\nfloat haze(vec2 p){\n    return .53*noise2(p)+.27*noise2(p*2.1)+.14*noise2(p*4.4)+.06*noise2(p*9.2);\n}\nfloat bell(float x){return exp(-x*x);}\nfloat mask(float x){return 1.-smoothstep(-.002,.002,x);}\n\nconst vec3 key=vec3(.33,.94,.91);\nconst vec3 zenith=vec3(.001,.004,.025);\nconst vec3 horizon=vec3(.018,.071,.092);\nconst vec3 lamp=normalize(vec3(.35,.24,1.));\nfloat rock(vec2 p){\n    float amplitude=.5;\n    float v=0.;\n    for(int i=0;i\u003c6;i++){\n        float n=noise2(p);\n        v+=amplitude*n;\n        p=mat2(1.74,1.21,-1.21,1.74)*p+13.4;\n        amplitude*=.49;\n    }\n    return v;\n}\nfloat terrain(vec2 p){\n    float ridge=rock(.47*p+vec2(4.39,.83));\n    float cut=smoothstep(1.3,3.1,abs(p.x+.51*sin(1.09*p.y)));\n    return ridge*(1.98+2.08*cut)+.05*noise2(2.*p)-1.26;\n}\nvec3 atmosphere(vec3 rd,vec2 wind){\n    float s=max(dot(rd,lamp),0.);\n    float skyY=clamp(rd.y,0.,1.);\n    vec3 c=mix(horizon,zenith,1.-exp(-5.*skyY));\n    c+=key*(.38*pow(s,14.)+1.8*pow(s,172.));\n    c+=key*(.29*pow(s,127.)+2.35*smoothstep(.9971,.99745,s));\n    vec2 grid=rd.xy/rd.z*130.;\n    vec2 id=floor(grid);\n    vec2 w=fract(grid)-.15-.7*vec2(hash(id),hash(id+2.));\n    c+=key*bell(20.*length(w))*step(.85,hash(id+9.));\n    vec2 v=rd.xz/max(rd.y+.079,.092);\n    float x=.74*v.x+.28*v.y;\n    float bend=.32*sin(2.*x+wind.x)+.14*sin(3.*x+wind.y);\n    float arc=bell((rd.y-.41+.32*bend)*8.);\n    float stripe=.34+.48*noise2(vec2(91.*x+wind.y,11.));\n    c+=vec3(.043,.94,.58)*arc*stripe;\n    c+=vec3(.27,.026,.46)*stripe*bell((rd.y-.52+.34*bend)*6.);\n    return c;\n}\nvec3 panorama(vec3 ro,vec3 rd,vec2 wind){\n    vec3 hazeColor=atmosphere(rd,wind);\n    vec3 c=hazeColor;\n    float dist=.12;\n    float delta=.03;\n    float height=1.;\n    for(int i=0;i\u003c96;i++){\n        vec3 v=ro+dist*rd;\n        height=v.y-terrain(v.xz);\n        if(height\u003c.002*dist||dist>39.)break;\n        delta=max(.031+.046*dist,.34*height);\n        dist+=delta;\n    }\n    \n    if(rd.y\u003c-.001&&-ro.y/rd.y\u003cmin(dist,39.)){\n        float depth=-ro.y/rd.y;\n        vec3 hit=ro+depth*rd;\n        vec2 wave=hit.xz*vec2(4.1,31.3)+.68*wind;\n        vec2 ripple=vec2(noise2(wave),noise2(wave+8.))-.5;\n        vec3 v=normalize(vec3(rd.x,-rd.y,rd.z)+vec3(ripple,0.)*.018);\n        vec3 reflection=atmosphere(v,wind);\n        float walk=.038;\n        for(int i=0;i\u003c35;i++){\n            vec3 ray=hit+walk*v;\n            float gap=ray.y-terrain(ray.xz);\n            if(gap\u003c.003*walk){\n                reflection=mix(vec3(.048,.075,.061),horizon,1.-exp(-.056*(walk+depth)));\n                break;\n            }\n            walk+=max(.06+.083*walk,.48*gap);\n            if(walk>32.)break;\n        }\n        float glint=pow(max(.0,dot(lamp,v)),1450.);\n        float shine=.27+.67*pow(1.+rd.y,4.);\n        vec3 water=mix(vec3(.004,.041,.067),reflection,shine);\n        water+=vec3(.52,.74,.67)*exp(12.*min(terrain(hit.xz),.0))*.43;\n        return mix(water+glint*key*2.5,horizon,1.-exp(-.031*depth));\n    }\n    if(dist>39.||height>.002*dist){\n        return mix(horizon,c,smoothstep(-.05,.031,rd.y));\n    }\n    float lo=max(dist-delta,0.);\n    for(int j=0;j\u003c6;j++){\n        float mid=.5*(dist+lo);\n        vec3 v=ro+mid*rd;\n        if(v.y>terrain(v.xz))lo=mid;\n        else dist=mid;\n    }\n    vec3 pos=ro+dist*rd;\n    vec2 q=pos.xz,d=vec2(.003+.00086*dist,0.);\n    float h=terrain(q);\n    vec3 n=normalize(vec3(h-terrain(q+d.xy),d.x,h-terrain(q+d.yx)));\n    float diffuse=max(dot(lamp,n),0.);\n    float occ=1.;\n    float stepSize=.042;\n    for(int j=0;j\u003c8;j++){\n        float gap=h+lamp.y*stepSize-terrain(q+lamp.xz*stepSize);\n        occ=min(occ,clamp(.13+6.*gap/stepSize,0.,1.));\n        stepSize*=1.91;\n    }\n    float grain=rock(q*15.);\n    float seams=.74+.24*sin(54.*h+.37*grain+noise2(q));\n    vec3 albedo=mix(vec3(.08,.075,.121),vec3(.27,.16,.09),seams);\n    vec3 bounce=(.045+.21*max(n.y,0.))*mix(horizon,zenith,.42);\n    c=albedo*(bounce+key*diffuse*occ*2.45);\n    c*=.66+.55*grain;\n    float valley=exp(-.71*max(h,0.));\n    float fog=1.-exp(-dist*(.018+.06*valley));\n    vec3 mist=mix(horizon,min(horizon*1.34,hazeColor),.62);\n    return mix(c,mist,fog);\n}\nvoid main(){\n    vec2 p=(gl_FragCoord.xy-.5*uResolution)/uResolution.y;\n    float t=6.2831853*fract(uTime/3.);\n    vec2 wind=vec2(cos(t),sin(t));\n    vec3 ro=vec3((.28*sin(t)+.21),1.32+.21*cos(t),-3.12+.66*cos(t));\n    ro.y=max(ro.y,terrain(ro.xz)+.28);\n    vec3 forward=normalize(vec3(-.08*sin(t),.098,1.));\n    vec3 right=normalize(cross(vec3(0.,1.,0.),forward));\n    vec3 up=cross(forward,right);\n    vec3 rd=normalize(forward*.722+p.x*right+p.y*up);\n    vec3 c=panorama(ro,rd,wind);\n\n\n    c=max(c*(1.27-.85*dot(p,p)),vec3(.00001));\n    c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);\n    float grain=hash(gl_FragCoord.xy)-.5;\n    fragColor=vec4(clamp(pow(c,vec3(.4545))+.016*grain,0.,1.),1.);\n}\n"
+  },
+  {
+    "name": "Caldera",
+    "prompt": "A dark volcanic cone and glowing rivers of orange lava seen low over a field of cooled black rock at night.",
+    "code": "#version 300 es\nprecision highp float;\nuniform vec2 uResolution;\nuniform float uTime;\nout vec4 fragColor;\n\n// volcanic moonlit low clear dry\nfloat hash(vec2 p){\n    vec3 q=fract(p.xyx*vec3(.1031,.1137,.0973));\n    q+=dot(q,q.yzx+19.19);\n    return fract((q.x+q.y)*q.z);\n}\nfloat noise2(vec2 p){\n    vec2 i=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);\n}\nfloat haze(vec2 p){\n    return .53*noise2(p)+.27*noise2(p*2.1)+.14*noise2(p*4.4)+.06*noise2(p*9.2);\n}\nfloat bell(float x){return exp(-x*x);}\nfloat mask(float x){return 1.-smoothstep(-.002,.002,x);}\n\nconst vec3 key=vec3(.51,.75,1.);\nconst vec3 zenith=vec3(.002,.004,.027);\nconst vec3 horizon=vec3(.057,.116,.21);\nconst vec3 lamp=normalize(vec3(-.26,.27,1.));\nfloat rock(vec2 p){\n    float amplitude=.5;\n    float v=0.;\n    for(int i=0;i\u003c6;i++){\n        float n=noise2(p);\n        v+=amplitude*n;\n        p=mat2(1.74,1.21,-1.21,1.74)*p+13.4;\n        amplitude*=.49;\n    }\n    return v;\n}\nfloat terrain(vec2 p){\n    float cone=length(p-vec2(-1.62,6.9));\n    float peak=min(3.25,4.04-1.08*cone);\n    return max(.0,peak)+rock(1.03*p)*.92-.4;\n}\nvec3 atmosphere(vec3 rd,vec2 wind){\n    float s=max(dot(rd,lamp),0.);\n    float skyY=clamp(rd.y,0.,1.);\n    vec3 c=mix(horizon,zenith,1.-exp(-5.*skyY));\n    c+=key*(.38*pow(s,14.)+1.8*pow(s,172.));\n    c+=key*(.29*pow(s,127.)+2.35*smoothstep(.9971,.99745,s));\n    vec2 grid=rd.xy/rd.z*130.;\n    vec2 id=floor(grid);\n    vec2 w=fract(grid)-.15-.7*vec2(hash(id),hash(id+2.));\n    c+=key*bell(20.*length(w))*step(.85,hash(id+9.));\n    c+=key*.022*pow(s,42.);\n    return c;\n}\nvec3 panorama(vec3 ro,vec3 rd,vec2 wind){\n    vec3 hazeColor=atmosphere(rd,wind);\n    vec3 c=hazeColor;\n    float dist=.12;\n    float delta=.03;\n    float height=1.;\n    for(int i=0;i\u003c96;i++){\n        vec3 v=ro+dist*rd;\n        height=v.y-terrain(v.xz);\n        if(height\u003c.002*dist||dist>39.)break;\n        delta=max(.031+.046*dist,.34*height);\n        dist+=delta;\n    }\n    \n    if(dist>39.||height>.002*dist){\n        return mix(horizon,c,smoothstep(-.05,.031,rd.y));\n    }\n    float lo=max(dist-delta,0.);\n    for(int j=0;j\u003c6;j++){\n        float mid=.5*(dist+lo);\n        vec3 v=ro+mid*rd;\n        if(v.y>terrain(v.xz))lo=mid;\n        else dist=mid;\n    }\n    vec3 pos=ro+dist*rd;\n    vec2 q=pos.xz,d=vec2(.003+.00086*dist,0.);\n    float h=terrain(q);\n    vec3 n=normalize(vec3(h-terrain(q+d.xy),d.x,h-terrain(q+d.yx)));\n    float diffuse=max(dot(lamp,n),0.);\n    float occ=1.;\n    float stepSize=.042;\n    for(int j=0;j\u003c8;j++){\n        float gap=h+lamp.y*stepSize-terrain(q+lamp.xz*stepSize);\n        occ=min(occ,clamp(.13+6.*gap/stepSize,0.,1.));\n        stepSize*=1.91;\n    }\n    float grain=rock(q*15.);\n    float veins=abs(.56-rock(q*.91+grain*.19));\n    vec3 albedo=vec3(.056,.044,.041)+vec3(9.,.89,.03)*bell(75.*veins);\n    vec3 bounce=(.045+.21*max(n.y,0.))*mix(horizon,zenith,.42);\n    c=albedo*(bounce+key*diffuse*occ*2.45);\n    c+=vec3(4.4,.29,.017)*bell(62.*veins);\n    c*=.66+.55*grain;\n    float valley=exp(-.71*max(h,0.));\n    float fog=1.-exp(-dist*(.018+.06*valley));\n    vec3 mist=mix(horizon,min(horizon*1.34,hazeColor),.62);\n    return mix(c,mist,fog);\n}\nvoid main(){\n    vec2 p=(gl_FragCoord.xy-.5*uResolution)/uResolution.y;\n    float t=6.2831853*fract(uTime/3.);\n    vec2 wind=vec2(cos(t),sin(t));\n    vec3 ro=vec3(.17*sin(t),max(.419,.97-.36)+.086*cos(t),-2.51+.91*cos(t));\n    ro.y=max(ro.y,terrain(ro.xz)+.28);\n    vec3 forward=normalize(vec3(-.014,.168+.021*sin(t),1.));\n    vec3 right=normalize(cross(vec3(0.,1.,0.),forward));\n    vec3 up=cross(forward,right);\n    vec3 rd=normalize(forward*.811+p.x*right+p.y*up);\n    vec3 c=panorama(ro,rd,wind);\n\n\n    c=max(c*(1.27-.85*dot(p,p)),vec3(.00001));\n    c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);\n    float grain=hash(gl_FragCoord.xy)-.5;\n    fragColor=vec4(clamp(pow(c,vec3(.4545))+.016*grain,0.,1.),1.);\n}\n"
+  },
+  {
+    "name": "Obsidian",
+    "prompt": "An alien landscape of sharp black mountain spires reflected in a dark lake beneath a violet sky.",
+    "code": "#version 300 es\nprecision highp float;\nuniform vec2 uResolution;\nuniform float uTime;\nout vec4 fragColor;\n\n// obsidian violet sweep clear mirror\nfloat hash(vec2 p){\n    vec3 q=fract(p.xyx*vec3(.1031,.1137,.0973));\n    q+=dot(q,q.yzx+19.19);\n    return fract((q.x+q.y)*q.z);\n}\nfloat noise2(vec2 p){\n    vec2 i=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);\n}\nfloat haze(vec2 p){\n    return .53*noise2(p)+.27*noise2(p*2.1)+.14*noise2(p*4.4)+.06*noise2(p*9.2);\n}\nfloat bell(float x){return exp(-x*x);}\nfloat mask(float x){return 1.-smoothstep(-.002,.002,x);}\n\nconst vec3 key=vec3(.71,.32,.99);\nconst vec3 zenith=vec3(.014,.001,.08);\nconst vec3 horizon=vec3(.23,.049,.32);\nconst vec3 lamp=normalize(vec3(.42,.34,1.));\nfloat rock(vec2 p){\n    float amplitude=.5;\n    float v=0.;\n    for(int i=0;i\u003c6;i++){\n        float n=noise2(p);\n        v+=amplitude*n;\n        p=mat2(1.74,1.21,-1.21,1.74)*p+13.4;\n        amplitude*=.49;\n    }\n    return v;\n}\nfloat terrain(vec2 p){\n    float spine=rock(.43*p+4.);\n    float tooth=pow(max(spine-.26,.0),2.)*14.;\n    return tooth*smoothstep(1.1,2.7,abs(p.x))+.11*rock(2.9*p)-.38;\n}\nvec3 atmosphere(vec3 rd,vec2 wind){\n    float s=max(dot(rd,lamp),0.);\n    float skyY=clamp(rd.y,0.,1.);\n    vec3 c=mix(horizon,zenith,1.-exp(-5.*skyY));\n    c+=key*(.38*pow(s,14.)+1.8*pow(s,172.));\n    c+=key*(.29*pow(s,127.)+2.35*smoothstep(.9971,.99745,s));\n    vec2 grid=rd.xy/rd.z*130.;\n    vec2 id=floor(grid);\n    vec2 w=fract(grid)-.15-.7*vec2(hash(id),hash(id+2.));\n    c+=key*bell(20.*length(w))*step(.85,hash(id+9.));\n    c+=key*.022*pow(s,42.);\n    return c;\n}\nvec3 panorama(vec3 ro,vec3 rd,vec2 wind){\n    vec3 hazeColor=atmosphere(rd,wind);\n    vec3 c=hazeColor;\n    float dist=.12;\n    float delta=.03;\n    float height=1.;\n    for(int i=0;i\u003c138;i++){\n        vec3 v=ro+dist*rd;\n        height=v.y-terrain(v.xz);\n        if(height\u003c.002*dist||dist>39.)break;\n        delta=max(.017+.029*dist,.23*height);\n        dist+=delta;\n    }\n    \n    if(rd.y\u003c-.001&&-ro.y/rd.y\u003cmin(dist,39.)){\n        float depth=-ro.y/rd.y;\n        vec3 hit=ro+depth*rd;\n        vec2 wave=hit.xz*vec2(4.1,31.3)+.68*wind;\n        vec2 ripple=vec2(noise2(wave),noise2(wave+8.))-.5;\n        vec3 v=normalize(vec3(rd.x,-rd.y,rd.z)+vec3(ripple,0.)*.018);\n        vec3 reflection=atmosphere(v,wind);\n        float walk=.038;\n        for(int i=0;i\u003c35;i++){\n            vec3 ray=hit+walk*v;\n            float gap=ray.y-terrain(ray.xz);\n            if(gap\u003c.003*walk){\n                reflection=mix(vec3(.048,.075,.061),horizon,1.-exp(-.056*(walk+depth)));\n                break;\n            }\n            walk+=max(.06+.083*walk,.48*gap);\n            if(walk>32.)break;\n        }\n        float glint=pow(max(.0,dot(lamp,v)),1450.);\n        float shine=.27+.67*pow(1.+rd.y,4.);\n        vec3 water=mix(vec3(.004,.041,.067),reflection,shine);\n        water+=vec3(.52,.74,.67)*exp(12.*min(terrain(hit.xz),.0))*.43;\n        return mix(water+glint*key*2.5,horizon,1.-exp(-.031*depth));\n    }\n    if(dist>39.||height>.002*dist){\n        return mix(horizon,c,smoothstep(-.05,.031,rd.y));\n    }\n    float lo=max(dist-delta,0.);\n    for(int j=0;j\u003c6;j++){\n        float mid=.5*(dist+lo);\n        vec3 v=ro+mid*rd;\n        if(v.y>terrain(v.xz))lo=mid;\n        else dist=mid;\n    }\n    vec3 pos=ro+dist*rd;\n    vec2 q=pos.xz,d=vec2(.003+.00086*dist,0.);\n    float h=terrain(q);\n    vec3 n=normalize(vec3(h-terrain(q+d.xy),d.x,h-terrain(q+d.yx)));\n    float diffuse=max(dot(lamp,n),0.);\n    float occ=1.;\n    float stepSize=.042;\n    for(int j=0;j\u003c8;j++){\n        float gap=h+lamp.y*stepSize-terrain(q+lamp.xz*stepSize);\n        occ=min(occ,clamp(.13+6.*gap/stepSize,0.,1.));\n        stepSize*=1.91;\n    }\n    float grain=rock(q*15.);\n    float spec=pow(max(.0,dot(n,normalize(lamp-rd))),33.);\n    vec3 albedo=vec3(.029,.032,.051)+spec*key*1.26;\n    vec3 bounce=(.045+.21*max(n.y,0.))*mix(horizon,zenith,.42);\n    c=albedo*(bounce+key*diffuse*occ*2.45);\n    c*=.66+.55*grain;\n    float valley=exp(-.71*max(h,0.));\n    float fog=1.-exp(-dist*(.018+.06*valley));\n    vec3 mist=mix(horizon,min(horizon*1.34,hazeColor),.62);\n    return mix(c,mist,fog);\n}\nvoid main(){\n    vec2 p=(gl_FragCoord.xy-.5*uResolution)/uResolution.y;\n    float t=6.2831853*fract(uTime/3.);\n    vec2 wind=vec2(cos(t),sin(t));\n    vec3 ro=vec3((.53*sin(t)+.42),1.21+.058*cos(t),-2.71+.46*cos(t));\n    ro.y=max(ro.y,terrain(ro.xz)+.28);\n    vec3 forward=normalize(vec3(-.054*sin(t),.034,1.));\n    vec3 right=normalize(cross(vec3(0.,1.,0.),forward));\n    vec3 up=cross(forward,right);\n    vec3 rd=normalize(forward*.882+p.x*right+p.y*up);\n    vec3 c=panorama(ro,rd,wind);\n\n\n    c=max(c*(1.27-.85*dot(p,p)),vec3(.00001));\n    c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);\n    float grain=hash(gl_FragCoord.xy)-.5;\n    fragColor=vec4(clamp(pow(c,vec3(.4545))+.016*grain,0.,1.),1.);\n}\n"
+  }
+];
+const $ = selector => document.querySelector(selector);
+const canvas = $("canvas"), gl = canvas.getContext("webgl2", {antialias:false});
+const source = $("#source"), scrub = $('input[type="range"]');
+const vertex = `#version 300 es
+void main() {
+  gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.);
+}`;
+let program, timeUniform, frame = 0, offset = 0, filename = "scene.glsl";
+function report(text, error=false) {
+  $("#status").textContent = text;
+  $("#status").classList.toggle("error",error);
+}
+function compile(code) {
+  if (!gl || gl.isContextLost()) throw Error("WebGL2 is unavailable. Check browser support and reload.");
+  const next = gl.createProgram();
+  try {
+    for (const [kind,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,code]]) {
+      const shader = gl.createShader(kind);
+      gl.shaderSource(shader,src);
+      gl.compileShader(shader);
+      const ok = gl.getShaderParameter(shader,gl.COMPILE_STATUS);
+      if (ok) gl.attachShader(next,shader);
+      const message = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      if (!ok) throw Error(message || "Compilation failed.");
+    }
+    gl.linkProgram(next);
+    if (!gl.getProgramParameter(next,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(next));
+    return next;
+  } catch (err) {
+    gl.deleteProgram(next);
+    throw err;
+  }
+}
+function draw(ms) {
+  if (!program) return;
+  gl.uniform1f(timeUniform,ms/1000);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  scrub.value = ms;
+  $("output").value = (ms/1000).toFixed(2) + " / 3.00 s";
+}
+function stop() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  $("#play").textContent = "Play";
+}
+function play() {
+  if (!program || frame) return;
+  offset = performance.now() - Number(scrub.value);
+  function tick(now) {
+    draw(Math.max(0,now-offset) % 3000);
+    frame = requestAnimationFrame(tick);
+  }
+  frame = requestAnimationFrame(tick);
+  $("#play").textContent = "Pause";
+}
+function run(animate=true) {
+  stop();
+  try {
+    const next = compile(source.value);
+    gl.useProgram(next);
+    if (program) gl.deleteProgram(program);
+    program = next;
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.uniform2f(gl.getUniformLocation(program,"uResolution"),canvas.width,canvas.height);
+    timeUniform = gl.getUniformLocation(program,"uTime");
+    draw(0);
+    report("Compiled  ·  " + filename);
+    if (animate) play();
+  } catch (err) {
+    report((program ? "Last successful render remains on screen.\n" : "") + err.message,true);
+  }
+}
+function select(button) {
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+}
+for (const example of examples) {
+  const button = document.createElement("button");
+  button.textContent = example.name;
+  button.onclick = () => {
+    select(button);
+    filename = example.name.toLowerCase()+".glsl";
+    source.value = example.code;
+    source.scrollTop = source.scrollLeft = 0;
+    $("#prompt").textContent = example.prompt;
+    run(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  };
+  $("nav").append(button);
+}
+$("#play").onclick = () => frame ? stop() : play();
+scrub.oninput = () => {stop(); draw(Number(scrub.value));};
+$("#run").onclick = () => run();
+$("#open").onclick = () => $("#file").click();
+$("#file").onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = "";
+  if (file.size > 1024*1024) return report("Choose a text shader under 1 MiB.",true);
+  stop();
+  select(null);
+  filename = file.name;
+  $("#prompt").textContent = filename;
+  source.value = await file.text();
+  report("File opened. Review it, then press Run to replace the preview.");
+};
+source.oninput = () => {
+  select(null);
+  report("Edits pending. Press Run to update the preview.");
+};
+source.onkeydown = event => {
+  if ((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault(); run();}
+};
+$("#save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([source.value],{type:"text/plain"}));
+  a.download = filename.replace(/\.[^.]+$/,"")+".glsl";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+canvas.addEventListener("webglcontextlost",()=>{stop();report("WebGL context lost. Reload to resume.",true);});
+document.addEventListener("visibilitychange",()=>{if (document.hidden) stop();});
+$("nav button").click();
+</script>
+</body>
+</html>
